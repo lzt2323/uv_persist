@@ -1,0 +1,5 @@
+.netrc
+bin
+config
+credentials
+uv_env.sh

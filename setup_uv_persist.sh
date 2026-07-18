@@ -7,9 +7,16 @@ set -euo pipefail
 # 例如：
 #   ./setup_uv_persist.sh /mnt/workspace/uv_persist
 #
-# 如果不传参数，默认使用 /mnt/workspace/uv_persist
+# 如果不传参数，默认使用本脚本所在的 uv_persist 目录
 
-UV_ROOT="${1:-/mnt/workspace/uv_persist}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+if [ "${1:-}" ]; then
+  mkdir -p "$1"
+  UV_ROOT="$(cd -- "$1" && pwd)"
+else
+  UV_ROOT="$SCRIPT_DIR"
+fi
 
 UV_BIN_DIR="$UV_ROOT/bin"
 UV_CACHE_DIR_PATH="$UV_ROOT/cache"
@@ -122,7 +129,7 @@ echo "[6/6] 尝试写入 ~/.bashrc，方便当前容器自动加载..."
 BASHRC="$HOME/.bashrc"
 
 if [ -f "$BASHRC" ]; then
-  if ! grep -q "$UV_ENV_FILE" "$BASHRC"; then
+  if ! grep -Fq "$UV_ENV_FILE" "$BASHRC"; then
     echo "" >> "$BASHRC"
     echo "# uv persistent environment" >> "$BASHRC"
     echo "source $UV_ENV_FILE" >> "$BASHRC"

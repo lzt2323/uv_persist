@@ -5,21 +5,24 @@ set -euo pipefail
 #   ./setup_uv_persist.sh /你的挂载目录/uv_persist
 #
 # 例如：
-#   ./setup_uv_persist.sh /mnt/workspace/uv_persist
+#   ./setup_uv_persist.sh /mnt/data/lzt/uv_persist
 #
 # 如果不传参数，默认使用本脚本所在的 uv_persist 目录
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 
-if [ "${1:-}" ]; then
-  mkdir -p "$1"
-  UV_ROOT="$(cd -- "$1" && pwd)"
+if [ "$#" -gt 0 ]; then
+  UV_ROOT_INPUT="$1"
 else
-  UV_ROOT="$SCRIPT_DIR"
+  UV_ROOT_INPUT="$SCRIPT_DIR"
 fi
 
+mkdir -p "$UV_ROOT_INPUT"
+UV_ROOT="$(cd -- "$UV_ROOT_INPUT" && pwd -P)"
+
 UV_BIN_DIR="$UV_ROOT/bin"
-UV_CACHE_DIR_PATH="$UV_ROOT/cache"
+UV_CACHE_ROOT="$UV_ROOT/cache"
+UV_CACHE_DIR_PATH="$UV_CACHE_ROOT/uv"
 UV_DATA_HOME="$UV_ROOT/data"
 UV_CONFIG_HOME="$UV_ROOT/config"
 UV_CREDENTIALS_PATH="$UV_ROOT/credentials"
@@ -29,11 +32,30 @@ UV_PYTHON_DIR="$UV_ROOT/pythons"
 UV_PYTHON_BIN_DIR_PATH="$UV_ROOT/python-bin"
 UV_NETRC_FILE="$UV_ROOT/.netrc"
 UV_ENV_FILE="$UV_ROOT/uv_env.sh"
+XDG_CACHE_HOME_PATH="$UV_CACHE_ROOT/xdg"
+PIP_CACHE_DIR_PATH="$UV_CACHE_ROOT/pip"
+HF_HOME_PATH="$UV_DATA_HOME/huggingface"
+HF_HUB_CACHE_PATH="$UV_CACHE_ROOT/huggingface/hub"
+TRANSFORMERS_CACHE_PATH="$UV_CACHE_ROOT/huggingface/transformers"
+TORCH_HOME_PATH="$UV_CACHE_ROOT/torch"
+WANDB_DIR_PATH="$UV_DATA_HOME/wandb"
+WANDB_CACHE_DIR_PATH="$UV_CACHE_ROOT/wandb"
+MPLCONFIGDIR_PATH="$UV_CONFIG_HOME/matplotlib"
 
 echo "[1/6] 创建 uv 持久化目录..."
 mkdir -p \
   "$UV_BIN_DIR" \
+  "$UV_CACHE_ROOT" \
   "$UV_CACHE_DIR_PATH" \
+  "$XDG_CACHE_HOME_PATH" \
+  "$PIP_CACHE_DIR_PATH" \
+  "$HF_HOME_PATH" \
+  "$HF_HUB_CACHE_PATH" \
+  "$TRANSFORMERS_CACHE_PATH" \
+  "$TORCH_HOME_PATH" \
+  "$WANDB_DIR_PATH" \
+  "$WANDB_CACHE_DIR_PATH" \
+  "$MPLCONFIGDIR_PATH" \
   "$UV_DATA_HOME" \
   "$UV_CONFIG_HOME" \
   "$UV_CREDENTIALS_PATH" \
@@ -63,9 +85,20 @@ export UV_INSTALL_DIR="$UV_BIN_DIR"
 # uv 缓存目录，依赖包下载缓存会放这里
 export UV_CACHE_DIR="$UV_CACHE_DIR_PATH"
 
-# uv 的用户级数据目录 / 配置目录
+# 用户级数据目录 / 配置目录 / 缓存目录，都固定到持久化根目录
 export XDG_DATA_HOME="$UV_DATA_HOME"
 export XDG_CONFIG_HOME="$UV_CONFIG_HOME"
+export XDG_CACHE_HOME="$XDG_CACHE_HOME_PATH"
+
+# 常见 Python/ML 工具缓存目录，避免写入容器默认 HOME
+export PIP_CACHE_DIR="$PIP_CACHE_DIR_PATH"
+export HF_HOME="$HF_HOME_PATH"
+export HF_HUB_CACHE="$HF_HUB_CACHE_PATH"
+export TRANSFORMERS_CACHE="$TRANSFORMERS_CACHE_PATH"
+export TORCH_HOME="$TORCH_HOME_PATH"
+export WANDB_DIR="$WANDB_DIR_PATH"
+export WANDB_CACHE_DIR="$WANDB_CACHE_DIR_PATH"
+export MPLCONFIGDIR="$MPLCONFIGDIR_PATH"
 
 # uv auth 的凭据目录
 export UV_CREDENTIALS_DIR="$UV_CREDENTIALS_PATH"
